@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>System Dependency & Resource Dashboard</title>
+<style>
+  /* Reset and base */
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 1rem;
+    color: #333;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: #222;
+  }
+  .container {
+    max-width: 900px;
+    margin: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 15px;
+  }
+  th, td {
+    text-align: left;
+    padding: 1rem;
+  }
+  th {
+    background-color: #3f51b5;
+    color: white;
+    font-size: 1.2rem;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+  }
+  td {
+    background: white;
+    font-size: 1.1rem;
+    border-radius: 0 0 8px 8px;
+  }
+  .status-installed {
+    color: #2e7d32;
+    font-weight: bold;
+  }
+  .status-missing {
+    color: #c62828;
+    font-weight: bold;
+  }
+  .status-icon {
+    font-size: 1.3rem;
+    margin-right: 8px;
+  }
+  .box {
+    background: white;
+    border-radius: 8px;
+    padding: 2rem;
+    margin-top: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 9px rgba(63, 81, 181, 0.1);
+  }
+  .box h2 {
+    margin: 0 0 1rem 0;
+    font-size: 1.5rem;
+    color: #3f51b5;
+  }
+  .big-number {
+    font-size: 3rem;
+    font-weight: bold;
+    color: #222;
+  }
+  .label {
+    font-size: 1rem;
+    color: #666;
+  }
+  .footer-info {
+    margin-top: 3rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #555;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>System Dependency & Resource Dashboard</h1>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Dependency</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dep, installed in dependency_status.items() %}
+        <tr>
+          <td>{{ dep }}</td>
+          <td>
+            {% if installed %}
+              <span class="status-installed">&#x2705; Installed</span>
+            {% else %}
+              <span class="status-missing">&#x274C; Missing</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="box" id="cpu-box">
+      <h2>CPU Usage (%)</h2>
+      <div class="big-number" id="cpu-usage">Loading...</div>
+    </div>
+
+    <div class="box" id="memory-box">
+      <h2>Memory Usage (MB)</h2>
+      <div class="big-number" id="mem-used">Loading...</div>
+      <div class="label" id="mem-total">Total Memory</div>
+    </div>
+
+    <div class="box" id="uptime-box">
+      <h2>System Uptime</h2>
+      <div class="big-number" id="uptime-display">Loading...</div>
+    </div>
+
+    <div class="box" id="hostname-box">
+      <h2>Container Hostname</h2>
+      <div class="big-number" id="hostname-display">{{ hostname }}</div>
+    </div>
+
+    <div class="footer-info">
+      Note: CPU burner runs in background for ~60 seconds at ~10% load.<br />
+      Data refreshes every 5 seconds.
+    </div>
+  </div>
+
+<script>
+  // Format seconds into HH:MM:SS
+  function formatUptime(seconds) {
+    const hrs = Math.floor(seconds / 3600).toString().padStart(2, '0');
+    const mins = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+    const secs = (seconds % 60).toString().padStart(2, '0');
+    return `${hrs}:${mins}:${secs}`;
+  }
+
+  // Fetch system stats from /api/stats every 5 seconds
+  async function fetchStats() {
+    try {
+      const res = await fetch('/api/stats');
+      if (!res.ok) throw new Error('Network response was not ok');
+      const data = await res.json();
+
+      document.getElementById('cpu-usage').textContent = data.cpu_percent.toFixed(1);
+      document.getElementById('mem-used').textContent = data.mem_used_mb.toFixed(1);
+      document.getElementById('mem-total').textContent = 'Total Memory: ' + data.mem_total_mb.toFixed(1);
+      document.getElementById('uptime-display').textContent = formatUptime(data.uptime_seconds);
+      document.getElementById('hostname-display').textContent = data.hostname;
+    } catch (e) {
+      console.error('Failed to fetch stats:', e);
+    }
+  }
+
+  // Initial fetch and interval setup
+  fetchStats();
+  setInterval(fetchStats, 5000);
+</script>
+</body>
+</html>
+
